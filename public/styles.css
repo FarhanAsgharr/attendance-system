@@ -168,6 +168,12 @@ td code, .who code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace
 .row-actions { text-align: right; }
 .inline-form { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 
+.banner {
+  background: var(--accent-soft); border: 1px solid #c7ccf5; color: var(--text-2);
+  border-radius: var(--radius); padding: 14px 18px; margin-bottom: 20px; font-size: 14px; line-height: 1.5;
+}
+.banner strong { color: var(--accent); }
+
 /* Student lookup */
 .profile {
   display: flex; align-items: center; gap: 20px; flex-wrap: wrap;

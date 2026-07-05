@@ -65,18 +65,19 @@ async function loadClasses() {
 
 // --- navigation --------------------------------------------------------------
 
-document.querySelectorAll('.nav-item').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
-    btn.classList.add('active');
-    $('#view-' + btn.dataset.view).classList.add('active');
-    if (btn.dataset.view === 'attendance') loadAttendance();
-    if (btn.dataset.view === 'reports') loadReports();
-    if (btn.dataset.view === 'roster') loadRoster();
-    if (btn.dataset.view === 'lookup') $('#lookup-reg').focus();
-  });
-});
+function activateView(view) {
+  document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+  $('#view-' + view).classList.add('active');
+  if (view === 'attendance') loadAttendance();
+  if (view === 'reports') loadReports();
+  if (view === 'roster') loadRoster();
+  if (view === 'lookup') $('#lookup-reg').focus();
+}
+
+document.querySelectorAll('.nav-item').forEach((btn) =>
+  btn.addEventListener('click', () => activateView(btn.dataset.view))
+);
 
 // --- Take Attendance ---------------------------------------------------------
 
@@ -294,15 +295,48 @@ function renderDays(days) {
 $('#rep-class').addEventListener('change', loadReports);
 $('#rep-refresh').addEventListener('click', loadReports);
 
+// Download the stored data as CSV (cookie is sent automatically on same-origin fetch).
+async function downloadCsv(url, filename) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) {
+      if (res.status === 401) return showAuth();
+      const d = await res.json().catch(() => ({}));
+      throw new Error(d.error || 'Download failed');
+    }
+    const blob = await res.blob();
+    const a = el('a', { href: URL.createObjectURL(blob), download: filename });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+    toast('Download started');
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+$('#rep-dl-summary').addEventListener('click', () => {
+  const id = $('#rep-class').value;
+  if (!id) return toast('Select a class first', true);
+  downloadCsv('/api/export/summary.csv?class_id=' + id, 'attendance-summary.csv');
+});
+$('#rep-dl-records').addEventListener('click', () => {
+  const id = $('#rep-class').value;
+  downloadCsv('/api/export/records.csv' + (id ? '?class_id=' + id : ''), 'attendance-records.csv');
+});
+
 // --- Roster ------------------------------------------------------------------
 
 async function loadRoster() {
   const list = $('#roster-list');
+  const students = state.classes.length ? await api('/api/students') : [];
+  // First-run guidance: show while no students have been registered yet.
+  $('#first-run-banner').style.display = students.length === 0 ? 'block' : 'none';
   if (!state.classes.length) {
-    list.innerHTML = '<div class="empty">No classes yet — add one above.</div>';
+    list.innerHTML = '<div class="empty">No classes yet — add one above to begin.</div>';
     return;
   }
-  const students = await api('/api/students');
   const byClass = new Map(state.classes.map((c) => [c.id, []]));
   students.forEach((s) => byClass.get(s.class_id)?.push(s));
 
@@ -388,29 +422,40 @@ $('#student-form').addEventListener('submit', async (e) => {
 
 // --- authentication ----------------------------------------------------------
 
+// NOTE: per requirement, credentials are cached in Local Storage for
+// authentication. Storing a plaintext password client-side is insecure — see
+// the README note; a token-only approach is recommended for real deployments.
+const CREDS = {
+  save(u, p) { localStorage.setItem('att_user', u); localStorage.setItem('att_pass', p); },
+  clearPassword() { localStorage.removeItem('att_pass'); },
+  get user() { return localStorage.getItem('att_user') || ''; },
+  get pass() { return localStorage.getItem('att_pass') || ''; },
+};
+
 let authMode = 'login';
 
 function showAuth() {
   $('#auth-screen').classList.remove('hidden');
-  $('#auth-error').textContent = '';
   $('#auth-username').focus();
 }
 function hideAuth() {
   $('#auth-screen').classList.add('hidden');
 }
 
-document.querySelectorAll('.auth-tab').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    authMode = tab.dataset.mode;
-    document.querySelectorAll('.auth-tab').forEach((t) => t.classList.toggle('active', t === tab));
-    $('#auth-submit').textContent = authMode === 'login' ? 'Sign in' : 'Create account';
-    $('#auth-hint').textContent = authMode === 'login'
-      ? 'Enter your teacher credentials to continue.'
-      : 'Create a teacher account with a username and password.';
-    $('#auth-password').setAttribute('autocomplete', authMode === 'login' ? 'current-password' : 'new-password');
-    $('#auth-error').textContent = '';
-  });
-});
+function switchAuthMode(mode) {
+  authMode = mode;
+  document.querySelectorAll('.auth-tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === mode));
+  $('#auth-submit').textContent = mode === 'login' ? 'Sign in' : 'Create account';
+  $('#auth-hint').textContent = mode === 'login'
+    ? 'Enter your teacher credentials to continue.'
+    : 'Create a teacher account with a username and password.';
+  $('#auth-password').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+  $('#auth-error').textContent = '';
+}
+
+document.querySelectorAll('.auth-tab').forEach((tab) =>
+  tab.addEventListener('click', () => switchAuthMode(tab.dataset.mode))
+);
 
 $('#auth-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -422,10 +467,20 @@ $('#auth-form').addEventListener('submit', async (e) => {
   const btn = $('#auth-submit');
   btn.disabled = true;
   try {
-    const path = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
-    const me = await api(path, { method: 'POST', body: JSON.stringify({ username, password }) });
-    $('#auth-password').value = '';
-    await startApp(me.username);
+    if (authMode === 'register') {
+      // Create the account, then send the teacher to the login page (no auto sign-in).
+      await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
+      switchAuthMode('login');
+      $('#auth-username').value = username;
+      $('#auth-password').value = '';
+      $('#auth-hint').textContent = 'Account created successfully. Please sign in to continue.';
+      $('#auth-username').focus();
+    } else {
+      const me = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+      CREDS.save(username, password);
+      $('#auth-password').value = '';
+      await startApp(me.username);
+    }
   } catch (err) {
     errBox.textContent = err.message;
   } finally {
@@ -435,6 +490,8 @@ $('#auth-form').addEventListener('submit', async (e) => {
 
 $('#logout-btn').addEventListener('click', async () => {
   try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* ignore */ }
+  CREDS.clearPassword(); // prevent silent auto-login after an explicit sign-out
+  $('#auth-password').value = '';
   showAuth();
 });
 
@@ -446,14 +503,31 @@ async function startApp(username) {
   $('#user-initial').textContent = (username[0] || '?').toUpperCase();
   $('#att-date').value = todayISO();
   await loadClasses();
-  await loadAttendance();
+  // First login (no students yet) → require registering all students first.
+  const students = await api('/api/students');
+  if (students.length === 0) {
+    activateView('roster');
+  } else {
+    activateView('attendance'); // previously saved students load automatically
+  }
 }
 
 (async function boot() {
+  if (CREDS.user) $('#auth-username').value = CREDS.user;
+  // 1) existing session cookie?
   try {
     const me = await api('/api/me');
-    await startApp(me.username);
-  } catch {
-    showAuth();
+    return await startApp(me.username);
+  } catch { /* not signed in */ }
+  // 2) auto-login from stored credentials
+  if (CREDS.user && CREDS.pass) {
+    try {
+      const me = await api('/api/auth/login', {
+        method: 'POST', body: JSON.stringify({ username: CREDS.user, password: CREDS.pass }),
+      });
+      return await startApp(me.username);
+    } catch { CREDS.clearPassword(); }
   }
+  // 3) show the login page
+  showAuth();
 })();

@@ -4,7 +4,9 @@ A web-based **student/class attendance management system**. Node + Express backe
 
 ## Features
 
-- **Teacher login** — the whole app sits behind a login screen. Teachers create an account (username + password) and sign in; passwords are hashed with scrypt and sessions are stateless signed cookies (all via Node's built-in `crypto`, no extra dependencies)
+- **Teacher login** — the whole app sits behind a login screen. Teachers **create an account** (username + password), are then sent to the **login page** to sign in (no auto sign-in on register); passwords are hashed with scrypt and sessions are stateless signed cookies (all via Node's built-in `crypto`, no extra dependencies). Credentials are also cached in the browser's **Local Storage** so the teacher is auto-signed-in on return (see the security note below)
+- **Guided first run** — on the first login (no students yet) the teacher lands on the registration screen and is prompted to enter every student's details. The data is saved and appears automatically on every later login
+- **Download** — export the stored data as CSV any time: date-wise attendance **records**, or a per-student **summary** with present percentage
 - **Roster & registration** — create classes, register students with a unique **registration number** + name
 - **Take attendance** — teacher picks a class and date, marks each student `present / absent / leave`, "mark all present" shortcut, re-editable (upsert per student+date)
 - **Student lookup** — search by registration number to see a student's profile, present percentage, totals, and full attendance history
@@ -29,6 +31,10 @@ Then open http://localhost:3000, click **Create account** to add your first teac
 
 The database lives in `attendance.db` (override with `DB_PATH`). Port is `3000` (override with `PORT`). For production, set `SESSION_SECRET` to a fixed random string so sessions survive restarts; otherwise a secret is generated and stored in the database automatically.
 
+### Security note — Local Storage credentials
+
+Per requirement, the teacher's username **and password** are cached in the browser's Local Storage to enable auto sign-in. Storing a plaintext password client-side is **not recommended** for real deployments — any script on the page (or anyone with access to the machine) can read it. The actual server session already uses a secure HttpOnly signed cookie, so a safer alternative is to cache only the username (for convenience) and rely on the cookie for authentication. Sign-out clears the cached password.
+
 ## API
 
 All `/api/*` routes except the auth endpoints require a valid session cookie.
@@ -50,3 +56,5 @@ All `/api/*` routes except the auth endpoints require a valid session cookie.
 | POST | `/api/attendance` | `{ date, records:[{student_id,status}] }` upsert |
 | GET | `/api/reports/summary?class_id=&from=&to=` | per-student totals + rate |
 | GET | `/api/reports/dates?class_id=` | per-day breakdown |
+| GET | `/api/export/records.csv?class_id=` | date-wise attendance records as CSV (class_id optional) |
+| GET | `/api/export/summary.csv?class_id=` | per-student summary + present % as CSV |

@@ -125,6 +125,8 @@
           <input type="date" id="rep-to" />
         </div>
         <button class="btn" id="rep-refresh">Update</button>
+        <button class="btn ghost" id="rep-dl-summary">Download summary</button>
+        <button class="btn ghost" id="rep-dl-records">Download records</button>
       </div>
       <div class="stats" id="rep-stats"></div>
       <div class="card"><div class="card-pad"><h3>Per-student summary</h3></div><div id="rep-summary"></div></div>
@@ -136,6 +138,10 @@
       <div class="view-head">
         <h1>Roster &amp; Registration</h1>
         <p>Register students with a registration number and manage classes.</p>
+      </div>
+      <div class="banner" id="first-run-banner" style="display:none">
+        <strong>Welcome!</strong> To get started, add your class and register the complete
+        information for every student below. This is saved and will appear automatically each time you sign in.
       </div>
       <div class="card card-pad">
         <h3>Add a class</h3>

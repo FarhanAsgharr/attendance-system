@@ -96,11 +96,10 @@ app.post('/api/auth/register', route((req, res) => {
   if (password.length < 6) throw bad('Password must be at least 6 characters');
   const exists = db.prepare('SELECT id FROM teachers WHERE username = ? COLLATE NOCASE').get(username);
   if (exists) throw bad('That username is already taken');
-  const info = db.prepare('INSERT INTO teachers (username, password_hash) VALUES (?, ?)')
+  db.prepare('INSERT INTO teachers (username, password_hash) VALUES (?, ?)')
     .run(username, auth.hashPassword(password));
-  const teacher = { id: Number(info.lastInsertRowid), username };
-  setSession(req, res, teacher);
-  res.status(201).json({ username });
+  // Do NOT sign in on register — the teacher must log in afterwards.
+  res.status(201).json({ username, message: 'Account created. Please sign in.' });
 }));
 
 app.post('/api/auth/login', route((req, res) => {
@@ -308,6 +307,63 @@ app.get('/api/reports/dates', route((req, res) => {
     GROUP BY a.date
     ORDER BY a.date DESC
   `).all(classId));
+}));
+
+// --- CSV export --------------------------------------------------------------
+
+function csvCell(v) {
+  const s = v == null ? '' : String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function csvOf(header, rows) {
+  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
+}
+function sendCsv(res, filename, csv) {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send('﻿' + csv); // BOM so Excel reads UTF-8 correctly
+}
+
+// Date-wise attendance records (optionally scoped to one class).
+app.get('/api/export/records.csv', route((req, res) => {
+  const classId = req.query.class_id ? Number(req.query.class_id) : null;
+  const sql = `
+    SELECT a.date, s.reg_no, s.name, c.name AS class_name, a.status
+    FROM attendance a
+    JOIN students s ON s.id = a.student_id
+    JOIN classes c ON c.id = s.class_id
+    ${classId ? 'WHERE s.class_id = ?' : ''}
+    ORDER BY a.date DESC, c.name COLLATE NOCASE, s.name COLLATE NOCASE`;
+  const rows = classId ? db.prepare(sql).all(classId) : db.prepare(sql).all();
+  const csv = csvOf(
+    ['Date', 'Registration No', 'Name', 'Class', 'Status'],
+    rows.map((r) => [r.date, r.reg_no, r.name, r.class_name, r.status])
+  );
+  sendCsv(res, 'attendance-records.csv', csv);
+}));
+
+// Per-student summary with present percentage for one class.
+app.get('/api/export/summary.csv', route((req, res) => {
+  const classId = Number(req.query.class_id);
+  if (!classId) throw bad('class_id is required');
+  const rows = db.prepare(`
+    SELECT s.reg_no, s.name,
+      COUNT(a.id) AS total,
+      SUM(CASE WHEN a.status = 'present' THEN 1 ELSE 0 END) AS present,
+      SUM(CASE WHEN a.status = 'absent'  THEN 1 ELSE 0 END) AS absent,
+      SUM(CASE WHEN a.status = 'leave'   THEN 1 ELSE 0 END) AS "leave"
+    FROM students s
+    LEFT JOIN attendance a ON a.student_id = s.id
+    WHERE s.class_id = ?
+    GROUP BY s.id
+    ORDER BY s.name COLLATE NOCASE
+  `).all(classId);
+  const csv = csvOf(
+    ['Registration No', 'Name', 'Present', 'Absent', 'Leave', 'Total', 'Present %'],
+    rows.map((r) => [r.reg_no, r.name, r.present, r.absent, r.leave, r.total,
+      r.total > 0 ? Math.round((r.present / r.total) * 100) : ''])
+  );
+  sendCsv(res, 'attendance-summary.csv', csv);
 }));
 
 app.listen(PORT, () => {

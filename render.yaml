@@ -1,0 +1,28 @@
+# Render Blueprint — deploys this app as a free web service.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# NOTE: the free plan has an EPHEMERAL filesystem, so attendance.db resets on
+# every redeploy / spin-down. To keep data permanently, change `plan` to a paid
+# tier and uncomment the `disk:` block below (mounts a persistent disk and points
+# DB_PATH at it).
+services:
+  - type: web
+    name: attendance-system
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+    # --- persistent storage (paid plans only) ---
+    # plan: starter
+    # disk:
+    #   name: attendance-data
+    #   mountPath: /data
+    #   sizeGB: 1
+    # envVars:
+    #   - key: NODE_VERSION
+    #     value: "24"
+    #   - key: DB_PATH
+    #     value: /data/attendance.db

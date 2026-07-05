@@ -1,0 +1,7 @@
+node_modules/
+# local database files (do not commit real data)
+attendance.db
+attendance.db-wal
+attendance.db-shm
+*.log
+.DS_Store

@@ -1,0 +1,127 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Attendance Manager</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="stylesheet" href="/styles.css" />
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="dot">✓</span> Attendance</div>
+    <button class="nav-item active" data-view="attendance">📋 Take Attendance</button>
+    <button class="nav-item" data-view="lookup">🔎 Student Lookup</button>
+    <button class="nav-item" data-view="reports">📊 Reports</button>
+    <button class="nav-item" data-view="roster">👥 Roster</button>
+    <div class="spacer"></div>
+    <div class="hint">Data is stored in a local SQLite file in the project folder.</div>
+  </aside>
+
+  <main class="main">
+    <!-- TAKE ATTENDANCE -->
+    <section class="view active" id="view-attendance">
+      <div class="view-head">
+        <h1>Take Attendance</h1>
+        <p>Teacher: pick a class and date, then mark each student.</p>
+      </div>
+      <div class="toolbar">
+        <div class="field">
+          <label>Class</label>
+          <select id="att-class"></select>
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="att-date" />
+        </div>
+        <button class="btn ghost" id="att-all-present">Mark all present</button>
+        <button class="btn" id="att-save">Save attendance</button>
+      </div>
+      <div class="card" id="att-card"></div>
+    </section>
+
+    <!-- STUDENT LOOKUP -->
+    <section class="view" id="view-lookup">
+      <div class="view-head">
+        <h1>Student Lookup</h1>
+        <p>Search by registration number to see a student's full attendance record.</p>
+      </div>
+      <div class="toolbar">
+        <div class="field" style="flex:1; min-width:240px">
+          <label>Registration number</label>
+          <input id="lookup-reg" placeholder="e.g. 2026-07-001" autocomplete="off" />
+        </div>
+        <button class="btn" id="lookup-btn">Search</button>
+      </div>
+      <div id="lookup-result"></div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="view" id="view-reports">
+      <div class="view-head">
+        <h1>Reports</h1>
+        <p>Every student's present percentage and total attendance.</p>
+      </div>
+      <div class="toolbar">
+        <div class="field">
+          <label>Class</label>
+          <select id="rep-class"></select>
+        </div>
+        <div class="field">
+          <label>From</label>
+          <input type="date" id="rep-from" />
+        </div>
+        <div class="field">
+          <label>To</label>
+          <input type="date" id="rep-to" />
+        </div>
+        <button class="btn" id="rep-refresh">Update</button>
+      </div>
+      <div class="stats" id="rep-stats"></div>
+      <div class="card"><div class="card-pad"><h3>Per-student summary</h3></div><div id="rep-summary"></div></div>
+      <div class="card"><div class="card-pad"><h3>Recorded days</h3></div><div id="rep-days"></div></div>
+    </section>
+
+    <!-- ROSTER -->
+    <section class="view" id="view-roster">
+      <div class="view-head">
+        <h1>Roster &amp; Registration</h1>
+        <p>Register students with a registration number and manage classes.</p>
+      </div>
+      <div class="card card-pad">
+        <h3>Add a class</h3>
+        <form class="inline-form" id="class-form">
+          <div class="field">
+            <label>Class name</label>
+            <input id="class-name" placeholder="e.g. Grade 7 — Section A" />
+          </div>
+          <button class="btn" type="submit">Add class</button>
+        </form>
+      </div>
+
+      <div class="card card-pad">
+        <h3>Register a student</h3>
+        <form class="inline-form" id="student-form">
+          <div class="field">
+            <label>Class</label>
+            <select id="student-class"></select>
+          </div>
+          <div class="field">
+            <label>Registration no.</label>
+            <input id="student-reg" placeholder="e.g. 2026-07-001" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>Name</label>
+            <input id="student-name" placeholder="Full name" />
+          </div>
+          <button class="btn" type="submit">Register student</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-pad"><h3>Classes &amp; students</h3></div>
+        <div id="roster-list"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>

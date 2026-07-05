@@ -1,0 +1,17 @@
+{
+  "name": "attendance-system",
+  "version": "1.0.0",
+  "description": "Web-based student/class attendance management system",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

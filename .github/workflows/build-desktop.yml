@@ -1,0 +1,53 @@
+name: Build desktop apps
+
+# Build the Mac (.dmg) and Windows (.exe) desktop apps.
+# - Run manually from the Actions tab (workflow_dispatch), or
+# - Push a version tag like v1.0.0 to also attach the files to a GitHub Release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: --mac
+            artifact: attendance-macos
+            files: dist-app/*.dmg
+          - os: windows-latest
+            target: --win
+            artifact: attendance-windows
+            files: dist-app/*.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build ${{ matrix.os }}
+        run: npx electron-builder ${{ matrix.target }} --publish never
+        env:
+          # Build unsigned (no Apple/Windows signing certificate needed).
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload installer as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+
+      - name: Attach to Release (on version tags)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.files }}

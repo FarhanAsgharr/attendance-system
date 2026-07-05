@@ -1,17 +1,52 @@
 {
   "name": "attendance-system",
   "version": "1.0.0",
-  "description": "Web-based student/class attendance management system",
+  "description": "Student/class attendance management system (web + desktop)",
+  "author": "Horizon Digital",
   "type": "commonjs",
-  "main": "server.js",
+  "main": "electron/main.js",
   "scripts": {
     "start": "node server.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "app": "electron .",
+    "dist": "electron-builder"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
     "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "electron": "^43.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.horizon.attendance",
+    "productName": "Attendance System",
+    "files": [
+      "electron/**/*",
+      "public/**/*",
+      "server.js",
+      "db.js",
+      "auth.js",
+      "package.json"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.js"
+    },
+    "directories": {
+      "output": "dist-app"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.education"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
   }
 }

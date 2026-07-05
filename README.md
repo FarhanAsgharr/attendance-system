@@ -35,6 +35,22 @@ The database lives in `attendance.db` (override with `DB_PATH`). Port is `3000` 
 
 Per requirement, the teacher's username **and password** are cached in the browser's Local Storage to enable auto sign-in. Storing a plaintext password client-side is **not recommended** for real deployments — any script on the page (or anyone with access to the machine) can read it. The actual server session already uses a secure HttpOnly signed cookie, so a safer alternative is to cache only the username (for convenience) and rely on the cookie for authentication. Sign-out clears the cached password.
 
+## Desktop app (Electron)
+
+The same app can be packaged as a native desktop app for **macOS** and **Windows**. It embeds the Express server on a private port and loads it in a window — no Node install needed by the end user, and the database lives in the OS user-data folder.
+
+```bash
+npm install            # includes electron + electron-builder (devDependencies)
+npm run app            # run the desktop app locally (dev)
+npm run dist           # build an installer for the current platform → dist-app/
+```
+
+- **macOS** build produces `dist-app/*.dmg` (built and verified on Apple Silicon).
+- **Windows** `.exe` is best built via CI: the included GitHub Actions workflow (`.github/workflows/build-desktop.yml`) builds both platforms. Run it from the **Actions** tab, or push a `v*` tag to attach installers to a GitHub Release.
+- Builds are **unsigned** — users click through the first-run Gatekeeper / SmartScreen prompt (right-click → Open on Mac; "More info → Run anyway" on Windows).
+
+See **KAISE-CHALAYEIN.md** for a simple end-user guide (Roman Urdu).
+
 ## API
 
 All `/api/*` routes except the auth endpoints require a valid session cookie.

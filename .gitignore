@@ -1,4 +1,6 @@
 node_modules/
+# desktop build output (large; produced by electron-builder / CI)
+dist-app/
 # local database files (do not commit real data)
 attendance.db
 attendance.db-wal

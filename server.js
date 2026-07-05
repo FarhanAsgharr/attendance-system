@@ -366,6 +366,21 @@ app.get('/api/export/summary.csv', route((req, res) => {
   sendCsv(res, 'attendance-summary.csv', csv);
 }));
 
-app.listen(PORT, () => {
-  console.log(`Attendance system running at http://localhost:${PORT}`);
-});
+// Start listening. Pass port 0 to get an OS-assigned free port (used by the
+// desktop/Electron build); resolves with the http.Server once it's ready.
+function start(port = PORT) {
+  return new Promise((resolve) => {
+    const server = app.listen(port, () => {
+      console.log(`Attendance system running at http://localhost:${server.address().port}`);
+      resolve(server);
+    });
+  });
+}
+
+module.exports = { app, start };
+
+// Only auto-listen when run directly (node server.js / npm start), not when
+// required by the Electron main process.
+if (require.main === module) {
+  start();
+}

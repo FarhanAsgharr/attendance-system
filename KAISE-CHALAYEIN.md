@@ -17,12 +17,9 @@ Ab ye ek asli **desktop app** ban gaya hai. Bilkul normal software ki tarah doub
 4. Pehli dafa agar Mac kahe *"unidentified developer"* — to app par **right-click → Open → Open** dabao. (App safe hai, bas signed nahi hai.)
 
 ### Windows (PC) par:
-1. GitHub project me **Actions** tab kholo.
-2. "Build desktop apps" ki latest run me se **`attendance-windows`** ZIP download karo.
-3. ZIP se `.exe` nikaal kar install karo.
-4. Agar "Windows protected your PC" aaye → **More info → Run anyway** dabao. (Safe hai.)
-
-> Windows `.exe` banane ke liye: GitHub par ek tag `v1.0.0` push karo, ya Actions tab me **Run workflow** dabao. App khud ban jayega.
+1. File **`Attendance System Setup 1.0.0.exe`** (project ke `dist-app` folder me) dusre banda ko do.
+2. Us file par double-click karo → app install ho jayegi aur khud khul jayegi.
+3. Agar "Windows protected your PC" aaye → **More info → Run anyway** dabao. (App safe hai, bas signed nahi hai.)
 
 **Faida:** Bilkul software ki tarah, offline chalti hai, kuch install nahi karna.
 

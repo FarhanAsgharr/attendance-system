@@ -187,6 +187,49 @@ td code, .who code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace
 .profile .big-rate .v { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; color: var(--accent); }
 .profile .big-rate .k { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 
+/* Account block in sidebar */
+.account { border-top: 1px solid var(--border); padding-top: 14px; }
+.account-user { display: flex; align-items: center; gap: 10px; padding: 4px 8px 12px; }
+.account-avatar {
+  width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px;
+}
+.account-name .k { font-size: 11px; color: var(--muted); }
+.account-name .v { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.account .btn.ghost { width: 100%; }
+
+/* Login / registration screen */
+.auth-screen {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: radial-gradient(1200px 600px at 50% -10%, #e5e8fb 0%, var(--bg) 60%);
+}
+.auth-screen.hidden { display: none; }
+.auth-card {
+  width: 100%; max-width: 400px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 18px; box-shadow: var(--shadow-md); padding: 34px 32px;
+}
+.auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+.auth-brand .logo {
+  width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  display: grid; place-items: center; box-shadow: var(--shadow-sm);
+}
+.auth-brand .logo svg { width: 22px; height: 22px; }
+.auth-brand .n { font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+.auth-brand .s { font-size: 12.5px; color: var(--muted); }
+.auth-tabs { display: flex; gap: 4px; background: var(--surface-2); border: 1px solid var(--border); padding: 4px; border-radius: 10px; margin-bottom: 22px; }
+.auth-tab { flex: 1; border: none; background: none; padding: 8px; border-radius: 7px; font-family: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.auth-tab.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
+#auth-form .field { margin-bottom: 16px; }
+#auth-form .field input { width: 100%; }
+#auth-submit { width: 100%; padding: 11px; margin-top: 4px; font-size: 15px; }
+.auth-error { color: var(--absent); font-size: 13px; font-weight: 500; min-height: 18px; margin-bottom: 6px; }
+.auth-error:empty { margin-bottom: 0; }
+.auth-hint { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 18px; }
+
 @media (max-width: 760px) {
   .app { flex-direction: column; }
   .sidebar { width: auto; height: auto; position: static; flex-direction: row; overflow-x: auto; align-items: center; }

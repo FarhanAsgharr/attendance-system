@@ -8,6 +8,8 @@ async function api(url, opts) {
     ...opts,
   });
   const data = await res.json().catch(() => ({}));
+  // Session expired mid-use → drop back to the login screen.
+  if (res.status === 401 && !url.startsWith('/api/auth/') && url !== '/api/me') showAuth();
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
 }
@@ -384,10 +386,74 @@ $('#student-form').addEventListener('submit', async (e) => {
   }
 });
 
+// --- authentication ----------------------------------------------------------
+
+let authMode = 'login';
+
+function showAuth() {
+  $('#auth-screen').classList.remove('hidden');
+  $('#auth-error').textContent = '';
+  $('#auth-username').focus();
+}
+function hideAuth() {
+  $('#auth-screen').classList.add('hidden');
+}
+
+document.querySelectorAll('.auth-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    authMode = tab.dataset.mode;
+    document.querySelectorAll('.auth-tab').forEach((t) => t.classList.toggle('active', t === tab));
+    $('#auth-submit').textContent = authMode === 'login' ? 'Sign in' : 'Create account';
+    $('#auth-hint').textContent = authMode === 'login'
+      ? 'Enter your teacher credentials to continue.'
+      : 'Create a teacher account with a username and password.';
+    $('#auth-password').setAttribute('autocomplete', authMode === 'login' ? 'current-password' : 'new-password');
+    $('#auth-error').textContent = '';
+  });
+});
+
+$('#auth-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const username = $('#auth-username').value.trim();
+  const password = $('#auth-password').value;
+  const errBox = $('#auth-error');
+  errBox.textContent = '';
+  if (!username || !password) { errBox.textContent = 'Username and password are required.'; return; }
+  const btn = $('#auth-submit');
+  btn.disabled = true;
+  try {
+    const path = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+    const me = await api(path, { method: 'POST', body: JSON.stringify({ username, password }) });
+    $('#auth-password').value = '';
+    await startApp(me.username);
+  } catch (err) {
+    errBox.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('#logout-btn').addEventListener('click', async () => {
+  try { await api('/api/auth/logout', { method: 'POST' }); } catch { /* ignore */ }
+  showAuth();
+});
+
 // --- init --------------------------------------------------------------------
 
-(async function init() {
+async function startApp(username) {
+  hideAuth();
+  $('#current-user').textContent = username;
+  $('#user-initial').textContent = (username[0] || '?').toUpperCase();
   $('#att-date').value = todayISO();
   await loadClasses();
   await loadAttendance();
+}
+
+(async function boot() {
+  try {
+    const me = await api('/api/me');
+    await startApp(me.username);
+  } catch {
+    showAuth();
+  }
 })();

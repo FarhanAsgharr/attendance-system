@@ -4,6 +4,34 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="stylesheet" href="/styles.css" />
 
+<div class="auth-screen" id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+      </span>
+      <div><div class="n">Attendance</div><div class="s">Management System</div></div>
+    </div>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" data-mode="login">Sign in</button>
+      <button type="button" class="auth-tab" data-mode="register">Create account</button>
+    </div>
+    <form id="auth-form" autocomplete="on">
+      <div class="field">
+        <label>Username</label>
+        <input id="auth-username" autocomplete="username" placeholder="Teacher username" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password" />
+      </div>
+      <div class="auth-error" id="auth-error"></div>
+      <button class="btn" id="auth-submit" type="submit">Sign in</button>
+    </form>
+    <div class="auth-hint" id="auth-hint">Enter your teacher credentials to continue.</div>
+  </div>
+</div>
+
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
@@ -30,7 +58,13 @@
       <span>Roster</span>
     </button>
     <div class="spacer"></div>
-    <div class="hint">Data is stored securely in a local SQLite database within the application.</div>
+    <div class="account">
+      <div class="account-user">
+        <span class="account-avatar" id="user-initial">?</span>
+        <div class="account-name"><div class="k">Signed in as</div><div class="v" id="current-user">—</div></div>
+      </div>
+      <button class="btn ghost" id="logout-btn" type="button">Sign out</button>
+    </div>
   </aside>
 
   <main class="main">

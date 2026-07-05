@@ -34,6 +34,20 @@ db.exec(`
     UNIQUE (student_id, date)
   );
 
+  CREATE TABLE IF NOT EXISTS teachers (
+    id            INTEGER PRIMARY KEY,
+    username      TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- key/value store (session secret, etc.)
+  CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_teachers_username ON teachers(username COLLATE NOCASE);
   CREATE INDEX IF NOT EXISTS idx_students_class ON students(class_id);
   CREATE INDEX IF NOT EXISTS idx_students_reg   ON students(reg_no);
   CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(date);

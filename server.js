@@ -3,12 +3,53 @@
 const express = require('express');
 const path = require('path');
 const db = require('./db');
+const auth = require('./auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const SECRET = auth.getSecret();
+const COOKIE = 'att_sid';
+const SESSION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
+app.set('trust proxy', 1); // respect X-Forwarded-Proto behind Render's TLS proxy
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+// --- session helpers ---------------------------------------------------------
+
+function parseCookies(req) {
+  const out = {};
+  (req.headers.cookie || '').split(';').forEach((part) => {
+    const i = part.indexOf('=');
+    if (i > -1) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  });
+  return out;
+}
+
+function setSession(req, res, teacher) {
+  const token = auth.sign({ tid: teacher.id, u: teacher.username, exp: Date.now() + SESSION_MS }, SECRET);
+  const secure = req.secure ? ' Secure;' : '';
+  res.setHeader('Set-Cookie',
+    `${COOKIE}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_MS / 1000};${secure}`);
+}
+
+function clearSession(res) {
+  res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
+}
+
+function readSession(req) {
+  return auth.verify(parseCookies(req)[COOKIE], SECRET);
+}
+
+// Gate every /api route except the auth endpoints and the session probe.
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api/')) return next();
+  if (req.path.startsWith('/api/auth/') || req.path === '/api/me') return next();
+  const session = readSession(req);
+  if (!session) return res.status(401).json({ error: 'Not authenticated' });
+  req.teacher = session;
+  next();
+});
 
 // --- helpers -----------------------------------------------------------------
 
@@ -45,6 +86,44 @@ function notFound(message) {
 function pct(present, total) {
   return total > 0 ? Math.round((present / total) * 100) : null;
 }
+
+// --- authentication ----------------------------------------------------------
+
+app.post('/api/auth/register', route((req, res) => {
+  const username = (req.body.username || '').trim();
+  const password = String(req.body.password || '');
+  if (username.length < 3) throw bad('Username must be at least 3 characters');
+  if (password.length < 6) throw bad('Password must be at least 6 characters');
+  const exists = db.prepare('SELECT id FROM teachers WHERE username = ? COLLATE NOCASE').get(username);
+  if (exists) throw bad('That username is already taken');
+  const info = db.prepare('INSERT INTO teachers (username, password_hash) VALUES (?, ?)')
+    .run(username, auth.hashPassword(password));
+  const teacher = { id: Number(info.lastInsertRowid), username };
+  setSession(req, res, teacher);
+  res.status(201).json({ username });
+}));
+
+app.post('/api/auth/login', route((req, res) => {
+  const username = (req.body.username || '').trim();
+  const password = String(req.body.password || '');
+  const teacher = db.prepare('SELECT * FROM teachers WHERE username = ? COLLATE NOCASE').get(username);
+  if (!teacher || !auth.verifyPassword(password, teacher.password_hash)) {
+    return res.status(401).json({ error: 'Invalid username or password' });
+  }
+  setSession(req, res, teacher);
+  res.json({ username: teacher.username });
+}));
+
+app.post('/api/auth/logout', route((req, res) => {
+  clearSession(res);
+  res.json({ ok: true });
+}));
+
+app.get('/api/me', route((req, res) => {
+  const session = readSession(req);
+  if (!session) return res.status(401).json({ error: 'Not authenticated' });
+  res.json({ username: session.u });
+}));
 
 // --- classes -----------------------------------------------------------------
 

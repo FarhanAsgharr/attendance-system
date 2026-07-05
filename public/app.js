@@ -38,6 +38,14 @@ function todayISO() {
 const STATUSES = ['present', 'absent', 'leave'];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
+// Threshold colour for an attendance percentage.
+function rateColor(p) {
+  if (p == null) return 'var(--muted)';
+  if (p >= 75) return 'var(--present)';
+  if (p >= 50) return 'var(--leave)';
+  return 'var(--absent)';
+}
+
 // --- app state ---------------------------------------------------------------
 
 const state = { classes: [], attRows: [] };
@@ -140,7 +148,7 @@ $('#att-save').addEventListener('click', async () => {
   try {
     const records = state.attRows.map((r) => ({ student_id: r.student_id, status: r.status || null }));
     await api('/api/attendance', { method: 'POST', body: JSON.stringify({ date, records }) });
-    toast('Attendance saved ✓');
+    toast('Attendance saved');
   } catch (e) {
     toast(e.message, true);
   }
@@ -181,7 +189,7 @@ async function doLookup() {
           <div class="nm">${esc(student.name)}</div>
           <div class="meta">Reg. No. <code>${esc(student.reg_no)}</code> · ${esc(student.class_name)}</div>
         </div>
-        <div class="big-rate"><div class="v">${rate}</div><div class="k">Present %</div></div>
+        <div class="big-rate"><div class="v" style="color:${rateColor(totals.percentage)}">${rate}</div><div class="k">Present %</div></div>
       </div>
       <div class="stats">${statHtml}</div>
       <div class="card">
@@ -245,8 +253,11 @@ function renderSummary(summary) {
   const body = summary
     .map((r) => {
       const p = r.percentage;
-      const pctText = p == null ? '—' : p + '%';
-      const bar = p == null ? '' : `<div class="rate-bar"><span style="width:${p}%"></span></div>`;
+      const col = rateColor(p);
+      const pctText = p == null ? '<span class="muted">—</span>'
+        : `<strong style="color:${col}">${p}%</strong>`;
+      const bar = p == null ? ''
+        : `<div class="rate-bar"><span style="width:${p}%;background:${col}"></span></div>`;
       return `<tr>
         <td class="num muted">${esc(r.reg_no)}</td>
         <td>${esc(r.name)}</td>
@@ -347,7 +358,7 @@ $('#class-form').addEventListener('submit', async (e) => {
     $('#class-name').value = '';
     await loadClasses();
     loadRoster();
-    toast('Class added ✓');
+    toast('Class added');
   } catch (err) {
     toast(err.message, true);
   }
@@ -367,7 +378,7 @@ $('#student-form').addEventListener('submit', async (e) => {
     $('#student-name').value = '';
     await loadClasses();
     loadRoster();
-    toast('Student registered ✓');
+    toast('Student registered');
   } catch (err) {
     toast(err.message, true);
   }

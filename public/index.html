@@ -6,13 +6,31 @@
 
 <div class="app">
   <aside class="sidebar">
-    <div class="brand"><span class="dot">✓</span> Attendance</div>
-    <button class="nav-item active" data-view="attendance">📋 Take Attendance</button>
-    <button class="nav-item" data-view="lookup">🔎 Student Lookup</button>
-    <button class="nav-item" data-view="reports">📊 Reports</button>
-    <button class="nav-item" data-view="roster">👥 Roster</button>
+    <div class="brand">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>
+      </span>
+      <span class="title"><div class="n">Attendance</div><div class="s">Management System</div></span>
+    </div>
+    <div class="nav-label">Workspace</div>
+    <button class="nav-item active" data-view="attendance">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="m9 13 2 2 4-4"/></svg>
+      <span>Take Attendance</span>
+    </button>
+    <button class="nav-item" data-view="lookup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <span>Student Lookup</span>
+    </button>
+    <button class="nav-item" data-view="reports">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><rect x="5" y="11" width="3.4" height="8" rx="0.6"/><rect x="10.3" y="6" width="3.4" height="13" rx="0.6"/><rect x="15.6" y="14" width="3.4" height="5" rx="0.6"/></svg>
+      <span>Reports</span>
+    </button>
+    <button class="nav-item" data-view="roster">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Roster</span>
+    </button>
     <div class="spacer"></div>
-    <div class="hint">Data is stored in a local SQLite file in the project folder.</div>
+    <div class="hint">Data is stored securely in a local SQLite database within the application.</div>
   </aside>
 
   <main class="main">

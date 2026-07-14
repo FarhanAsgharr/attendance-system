@@ -25,6 +25,13 @@ const pool = new Pool({
   idleTimeoutMillis: 10_000,
 });
 
+// Without this listener, an error on an idle pooled connection is thrown as an
+// uncaught exception and crashes the whole serverless function. Log it instead;
+// the failing query already rejects and surfaces a clean 500 to the caller.
+pool.on('error', (err) => {
+  console.error('[db] idle client error:', err.message);
+});
+
 // Convert "... WHERE x = ? AND y = ?" → "... WHERE x = $1 AND y = $2".
 function toPg(sql) {
   let n = 0;

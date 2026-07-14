@@ -384,10 +384,16 @@ function start(port = PORT) {
   });
 }
 
-module.exports = { app, start };
+// Export the Express app as the module's DEFAULT export, so platforms that
+// expect a function/server entrypoint (e.g. Vercel's Express preset) can use it
+// directly. `app` and `start` stay available as named properties for local dev,
+// Electron, and tests.
+module.exports = app;
+module.exports.app = app;
+module.exports.start = start;
 
 // Only auto-listen when run directly (node server.js / npm start), not when
-// required by the Electron main process or the Vercel serverless wrapper.
+// required as a module (Electron, Vercel, tests).
 if (require.main === module) {
   start();
 }

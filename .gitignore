@@ -7,3 +7,5 @@ attendance.db-wal
 attendance.db-shm
 *.log
 .DS_Store
+.vercel
+.env*

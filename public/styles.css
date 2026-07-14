@@ -231,6 +231,18 @@ td code, .who code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace
 .auth-tab.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
 #auth-form .field { margin-bottom: 16px; }
 #auth-form .field input { width: 100%; }
+
+/* show/hide password toggle */
+.password-wrap { position: relative; display: flex; align-items: center; }
+.password-wrap input { width: 100%; padding-right: 42px; }
+.pw-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; padding: 5px; cursor: pointer;
+  color: var(--muted); display: grid; place-items: center; border-radius: 6px;
+  transition: color 0.12s;
+}
+.pw-toggle:hover { color: var(--text); }
+.pw-toggle svg { width: 18px; height: 18px; display: block; }
 #auth-submit { width: 100%; padding: 11px; margin-top: 4px; font-size: 15px; }
 .auth-error { color: var(--absent); font-size: 13px; font-weight: 500; min-height: 18px; margin-bottom: 6px; }
 .auth-error:empty { margin-bottom: 0; }

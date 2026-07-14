@@ -23,7 +23,10 @@
       </div>
       <div class="field">
         <label>Password</label>
-        <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password" />
+        <div class="password-wrap">
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="Password" />
+          <button type="button" class="pw-toggle" id="auth-password-toggle" aria-label="Show password" aria-pressed="false"></button>
+        </div>
       </div>
       <div class="auth-error" id="auth-error"></div>
       <button class="btn" id="auth-submit" type="submit">Sign in</button>

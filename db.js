@@ -1,73 +1,85 @@
 'use strict';
 
-const { DatabaseSync } = require('node:sqlite');
-const path = require('path');
+// Postgres-backed data layer (Supabase). Exposes a tiny better-sqlite3-style
+// API — db.prepare(sql).get()/.all()/.run() — but every call is ASYNC and
+// returns a Promise, because node-postgres is async. Callers must `await`.
+//
+// Placeholders: write queries with `?` (like before); they are auto-converted
+// to Postgres `$1, $2, …` positional params. Inserts that need the new row id
+// must include `RETURNING id` so .run() can report lastInsertRowid.
 
-// Database file lives in this same folder (override with DB_PATH).
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'attendance.db');
+const { Pool } = require('pg');
 
-const db = new DatabaseSync(DB_PATH);
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  // Fail loudly at first query rather than silently doing nothing.
+  console.warn('[db] DATABASE_URL is not set — database calls will fail.');
+}
 
-db.exec('PRAGMA journal_mode = WAL;');
-db.exec('PRAGMA foreign_keys = ON;');
+// One pool per warm serverless instance. Keep it small: Supabase's transaction
+// pooler multiplexes, and serverless spins up many instances.
+const pool = new Pool({
+  connectionString,
+  ssl: connectionString ? { rejectUnauthorized: false } : undefined,
+  max: 3,
+  idleTimeoutMillis: 10_000,
+});
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS classes (
-    id         INTEGER PRIMARY KEY,
-    name       TEXT NOT NULL UNIQUE,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
+// Convert "... WHERE x = ? AND y = ?" → "... WHERE x = $1 AND y = $2".
+function toPg(sql) {
+  let n = 0;
+  return sql.replace(/\?/g, () => `$${++n}`);
+}
 
-  CREATE TABLE IF NOT EXISTS students (
-    id         INTEGER PRIMARY KEY,
-    name       TEXT NOT NULL,
-    reg_no     TEXT NOT NULL UNIQUE,               -- registration number (searchable key)
-    class_id   INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
+function prepare(sql) {
+  const text = toPg(sql);
+  return {
+    async get(...params) {
+      const r = await pool.query(text, params);
+      return r.rows[0];
+    },
+    async all(...params) {
+      const r = await pool.query(text, params);
+      return r.rows;
+    },
+    async run(...params) {
+      const r = await pool.query(text, params);
+      // If the query used RETURNING id, expose it as lastInsertRowid.
+      const lastInsertRowid = r.rows[0] ? r.rows[0].id : undefined;
+      return { lastInsertRowid, changes: r.rowCount };
+    },
+  };
+}
 
-  CREATE TABLE IF NOT EXISTS attendance (
-    id         INTEGER PRIMARY KEY,
-    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-    date       TEXT NOT NULL,
-    status     TEXT NOT NULL CHECK (status IN ('present','absent','leave')),
-    UNIQUE (student_id, date)
-  );
-
-  CREATE TABLE IF NOT EXISTS teachers (
-    id            INTEGER PRIMARY KEY,
-    username      TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-
-  -- key/value store (session secret, etc.)
-  CREATE TABLE IF NOT EXISTS meta (
-    key   TEXT PRIMARY KEY,
-    value TEXT NOT NULL
-  );
-
-  CREATE UNIQUE INDEX IF NOT EXISTS idx_teachers_username ON teachers(username COLLATE NOCASE);
-  CREATE INDEX IF NOT EXISTS idx_students_class ON students(class_id);
-  CREATE INDEX IF NOT EXISTS idx_students_reg   ON students(reg_no);
-  CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(date);
-  CREATE INDEX IF NOT EXISTS idx_attendance_student ON attendance(student_id);
-`);
-
-// node:sqlite has no better-sqlite3-style .transaction(); provide one.
-// Returns a function that runs `fn` inside BEGIN/COMMIT, rolling back on throw.
-db.tx = function tx(fn) {
-  return (...args) => {
-    db.exec('BEGIN');
+// Run `fn` inside a single-connection BEGIN/COMMIT transaction (ROLLBACK on
+// throw). `fn` receives a `prepare` function bound to the checked-out client so
+// every statement runs on the same connection.
+function tx(fn) {
+  return async (...args) => {
+    const client = await pool.connect();
+    const boundPrepare = (sql) => {
+      const text = toPg(sql);
+      return {
+        async get(...p) { return (await client.query(text, p)).rows[0]; },
+        async all(...p) { return (await client.query(text, p)).rows; },
+        async run(...p) {
+          const r = await client.query(text, p);
+          return { lastInsertRowid: r.rows[0] ? r.rows[0].id : undefined, changes: r.rowCount };
+        },
+      };
+    };
     try {
-      const result = fn(...args);
-      db.exec('COMMIT');
+      await client.query('BEGIN');
+      const result = await fn(boundPrepare, ...args);
+      await client.query('COMMIT');
       return result;
     } catch (err) {
-      db.exec('ROLLBACK');
+      try { await client.query('ROLLBACK'); } catch { /* ignore */ }
       throw err;
+    } finally {
+      client.release();
     }
   };
-};
+}
 
-module.exports = db;
+module.exports = { prepare, tx, pool };

@@ -4,7 +4,6 @@
 // dependencies. Passwords are hashed with scrypt; sessions are stateless signed
 // cookies (HMAC-SHA256).
 const crypto = require('crypto');
-const db = require('./db');
 
 // --- password hashing --------------------------------------------------------
 
@@ -23,15 +22,13 @@ function verifyPassword(password, stored) {
 }
 
 // --- session secret ----------------------------------------------------------
-// Prefer SESSION_SECRET env var; otherwise generate one and persist it in the
-// DB so sessions survive server restarts.
+// Use the SESSION_SECRET env var. In serverless (Vercel) this MUST be set, so
+// that every instance signs sessions with the same key. For local dev without
+// the env var, fall back to a per-process random secret (sessions won't survive
+// a restart, which is fine locally).
+const FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
 function getSecret() {
-  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
-  const row = db.prepare('SELECT value FROM meta WHERE key = ?').get('session_secret');
-  if (row) return row.value;
-  const secret = crypto.randomBytes(32).toString('hex');
-  db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run('session_secret', secret);
-  return secret;
+  return process.env.SESSION_SECRET || FALLBACK_SECRET;
 }
 
 // --- signed tokens -----------------------------------------------------------
